@@ -26,9 +26,9 @@ public class CollectionsConfiguration {
     }
 
     @Bean
-    public ConfirmedTransactions balances(){
-        ConfirmedTransactions confirmedTransactions = new ConfirmedTransactions();
-        return confirmedTransactions;
+    public ConfirmedTransaction balances(){
+        ConfirmedTransactions confirmedTransaction = new ConfirmedTransactions();
+        return confirmedTransaction;
     }
 
     @Bean
