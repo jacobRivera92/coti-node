@@ -1,5 +1,8 @@
 package io.coti.cotinode;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
 import io.coti.cotinode.controllers.TransactionController;
 import io.coti.cotinode.crypto.CryptoUtils;
 import io.coti.cotinode.data.BaseTransactionData;
@@ -118,6 +121,7 @@ public class CotiNodeTest {
         TransactionData transactionData6 = new TransactionData(addTransactionRequest6);
         transactionData6.setLeftParentHash(new Hash("A5"));
         addTransactionRequest6.transactionData = transactionData6;
+
         ResponseEntity<AddTransactionResponse> responseEntity6 = transactionService.addTransactionFromPropagation(addTransactionRequest6);
         Assert.assertTrue(responseEntity6.getStatusCode().equals(HttpStatus.CREATED));
         Assert.assertTrue(responseEntity6.getBody().getStatus().equals(HttpStringConstants.STATUS_SUCCESS));

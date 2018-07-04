@@ -1,16 +1,15 @@
 package io.coti.cotinode.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.coti.cotinode.crypto.CryptoUtils;
 import io.coti.cotinode.data.BaseTransactionData;
 import io.coti.cotinode.data.ConfirmationData;
 import io.coti.cotinode.data.Hash;
 import io.coti.cotinode.data.TransactionData;
 import io.coti.cotinode.exception.TransactionException;
-import io.coti.cotinode.http.AddTransactionRequest;
-import io.coti.cotinode.http.AddTransactionResponse;
-import io.coti.cotinode.http.GetTransactionResponse;
+import io.coti.cotinode.http.*;
 import io.coti.cotinode.http.websocket.WebSocketSender;
-import io.coti.cotinode.http.HttpStringConstants;
 import io.coti.cotinode.model.Transactions;
 import io.coti.cotinode.service.interfaces.*;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +51,6 @@ public class TransactionService implements ITransactionService {
     private PropagationService propagationService;
     @Autowired
     private WebSocketSender webSocketSender;
-
 
     @PostConstruct
     private void init() {
@@ -109,6 +107,19 @@ public class TransactionService implements ITransactionService {
             attachTransactionToCluster(transactionData);
             transactionData.setSenderNodeIpAddress(propagationService.getCurrentNodeIp());
             transactionData.setValid(true);// It's needed?
+
+        request.transactionData = transactionData;
+
+        //temp
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            String jsonInString = mapper.writeValueAsString(request);
+            int tem = 0;
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+        }
+        /////
+
             propagationService.propagateToNeighbors(request);
             return ResponseEntity
                     .status(HttpStatus.CREATED)
@@ -135,6 +146,8 @@ public class TransactionService implements ITransactionService {
                                 STATUS_ERROR,
                                 TRANSACTION_ALREADY_EXIST_MESSAGE));
             }
+
+
             propagationTransactionHash.put(request.transactionHash, request.transactionData);
         }
 
@@ -146,6 +159,7 @@ public class TransactionService implements ITransactionService {
                             STATUS_ERROR,
                             WAITING_FOR_TRANSACTION_PARENT_MESSAGE));
         }
+
         ResponseEntity<AddTransactionResponse> response = addFromPropagationAfterValidation(request.baseTransactions, request.transactionData);
         if ((response.getStatusCode().equals(HttpStatus.CREATED))
                 && response.getBody().getStatus().equals(HttpStringConstants.STATUS_SUCCESS)) {
@@ -188,28 +202,33 @@ public class TransactionService implements ITransactionService {
     }
 
     private boolean ifAllTransactionParentsExistInLocalNode(TransactionData transactionData) {
-        boolean ifAllParentsExistInLocalNode = true;
+
         Hash leftParentHash = transactionData.getLeftParentHash();
         Hash rightParentHash = transactionData.getRightParentHash();
 
-        if (leftParentHash != null && getTransactionData(transactionData.getLeftParentHash()) == null) {
-            ifAllParentsExistInLocalNode = false;
-            propagationService.getTransactionFromNeighbors(leftParentHash);
-        }
+        GetTransactionRequest getTransactionRequest = new GetTransactionRequest();
+        boolean ifNeededToPropagateFromNeighbors =
+                ifTransactionParentExistInLocalNode(leftParentHash, getTransactionRequest) &&
+                        ifTransactionParentExistInLocalNode(rightParentHash, getTransactionRequest);
 
-        if (rightParentHash != null && getTransactionData(transactionData.getRightParentHash()) == null) {
-            ifAllParentsExistInLocalNode = false;
-            propagationService.getTransactionFromNeighbors(rightParentHash);
-        }
-        if (!ifAllParentsExistInLocalNode) {
+
+        if (!ifNeededToPropagateFromNeighbors) {
             hashToWaitingChildrenTransactionsMapping.put(transactionData.getHash(), transactionData);
         }
-        return ifAllParentsExistInLocalNode;
+        return ifNeededToPropagateFromNeighbors;
     }
 
+    private boolean ifTransactionParentExistInLocalNode(Hash parentHash, GetTransactionRequest getTransactionRequest) {
+        if (parentHash != null && getTransactionData(parentHash) == null) {
+            getTransactionRequest.transactionHash = parentHash;
+            propagationService.propagateFromNeighbors(getTransactionRequest);
+            return false;
+        }
+        return true;
+    }
 
-    private ResponseEntity<AddTransactionResponse> addFromPropagationAfterValidation
-            (List<BaseTransactionData> baseTransactions, TransactionData transactionData) throws TransactionException {
+    private ResponseEntity<AddTransactionResponse> addFromPropagationAfterValidation (List<BaseTransactionData> baseTransactions,
+                                                                                     TransactionData transactionData) {
         if (!isLegalBalance(baseTransactions)) {
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
@@ -232,9 +251,7 @@ public class TransactionService implements ITransactionService {
 
         try {
             TimeUnit.SECONDS.sleep(5);
-
             attachTransactionToCluster(transactionData);
-
             attachWaitingChildren(transactionData);
         } catch (Exception ex) {
             log.error("Error while addFromPropagationAfterValidation", ex);
@@ -289,7 +306,7 @@ public class TransactionService implements ITransactionService {
             try {
                 TimeUnit.SECONDS.sleep(2);
             } catch (InterruptedException e) {
-                e.printStackTrace();
+                log.error("Errors when sleeping: {}", e);
             }
             transactionData = clusterService.selectSources(transactionData);
         }
