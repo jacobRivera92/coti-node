@@ -3,7 +3,7 @@ package io.coti.fullnode.controllers;
 import io.coti.common.http.AddTransactionRequest;
 import io.coti.common.http.GetTransactionRequest;
 import io.coti.common.http.Response;
-import io.coti.fullnode.service.interfaces.ITransactionService;
+import io.coti.common.services.interfaces.ITransactionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
