@@ -1,38 +1,29 @@
 package io.coti.historynode.services;
 
-import io.coti.basenode.http.BaseResponse;
-import io.coti.basenode.http.GetEntityRequest;
+import io.coti.basenode.http.GetAddressesResponse;
 import io.coti.basenode.http.Request;
-import io.coti.basenode.http.interfaces.IResponse;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.*;
+import io.coti.basenode.http.Response;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.Arrays;
-import java.util.List;
-
 @Service
-public class HistoryAddressStorageConnector extends StorageConnector {
+public class HistoryAddressStorageConnector<T extends Request, U extends Response> extends StorageConnector<T,U> {
 
     @Override
-    public <T extends Request> ResponseEntity<IResponse> getForObject(String url, Class<ResponseEntity> responseEntityClass, T request) {
-        //TODO 7/1/2019 astolia: implement and check works
-        HttpHeaders headers = new HttpHeaders();
-        headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));
-        HttpEntity<GetEntityRequest> requestEntity = new HttpEntity<>((GetEntityRequest)request, headers);
-        RestTemplate restTemplate = new RestTemplate();
-        ResponseEntity<List<IResponse>> exchangeResponse = restTemplate.exchange(url, HttpMethod.POST, requestEntity,
-                new ParameterizedTypeReference<List<IResponse>>() {
-                });
-        return (ResponseEntity<IResponse>) exchangeResponse.getBody().get(0);
-    }
-
-    @Override
-    public <T extends Request, U extends BaseResponse> ResponseEntity<IResponse> postForObject(String url, Class<ResponseEntity> responseEntityClass, T request) {
-        //TODO 7/2/2019 astolia: implement
+    public ResponseEntity<U> getForObject(String url, T request) {
         return null;
     }
 
+    @Override
+    public ResponseEntity<U> postForObjects(String url, T request) {
+        RestTemplate restTemplate = new RestTemplate();
+        return (ResponseEntity<U>) restTemplate.postForEntity(url, request, GetAddressesResponse.class);
+    }
+
+    @Override
+    public ResponseEntity<U> getForObject(String url, T request, Class<U> responseType) {
+        return null;
+    }
 
 }
