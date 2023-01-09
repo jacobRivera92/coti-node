@@ -3,8 +3,6 @@ package io.coti.basenode.utils;
 import io.coti.basenode.crypto.CryptoHelper;
 import io.coti.basenode.data.*;
 import io.coti.basenode.http.GetHistoryAddressesRequest;
-import io.coti.basenode.services.interfaces.ICurrencyService;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
@@ -19,8 +17,6 @@ import static io.coti.basenode.utils.TestConstants.*;
 
 public class TransactionTestUtils {
 
-    @Autowired
-    private static ICurrencyService currencyService;
 
     public static Hash generateRandomHash() {
         return generateRandomHash(SIZE_OF_HASH);
@@ -64,13 +60,12 @@ public class TransactionTestUtils {
     }
 
     private static TransactionData createRandomTransaction(Hash hash) {
-        ArrayList<BaseTransactionData> baseTransactions = new ArrayList<>(
-                Collections.singletonList(new InputBaseTransactionData
-                        (HashTestUtils.generateRandomAddressHash(),
-                                new Hash(NATIVE_CURRENCY_HASH),
-//                                currencyService.getNativeCurrencyHash(),
-                                new BigDecimal(0),
-                                Instant.now())));
+        ArrayList<BaseTransactionData> baseTransactions = new ArrayList<>();
+        Hash addressHash = HashTestUtils.generateRandomAddressHash();
+        baseTransactions.add(new InputBaseTransactionData(addressHash, new Hash(NATIVE_CURRENCY_HASH),
+                new BigDecimal(-5), Instant.now()));
+        baseTransactions.add(new ReceiverBaseTransactionData(addressHash, new Hash(NATIVE_CURRENCY_HASH),
+                new BigDecimal(5), new Hash(NATIVE_CURRENCY_HASH), new BigDecimal(5), Instant.now()));
         byte[] bytesToHash = getBaseMessageInBytes(baseTransactions.get(0));
         baseTransactions.get(0).setHash(CryptoHelper.cryptoHash(bytesToHash));
         return new TransactionData(baseTransactions,
@@ -86,7 +81,6 @@ public class TransactionTestUtils {
                 Collections.singletonList(new EventInputBaseTransactionData
                         (HashTestUtils.generateRandomAddressHash(),
                                 new Hash(NATIVE_CURRENCY_HASH),
-//                                currencyService.getNativeCurrencyHash(),
                                 new BigDecimal(0),
                                 Instant.now(),
                                 Event.TRUST_SCORE_CONSENSUS)));
